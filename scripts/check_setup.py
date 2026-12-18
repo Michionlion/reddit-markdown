@@ -66,11 +66,12 @@ def test_bridge(home, env, root, manifest):
         host.stdin.write(frame({"type": "probe"}))
         host.stdin.flush()
         config = receive(host.stdout)["config"]
-        assert Path(config["args"][0]).is_relative_to(home)
+        # On macOS Node resolves /var to /private/var for imported modules.
+        server_path = Path(config["args"][0]).resolve(strict=True)
+        assert server_path.is_relative_to(home.resolve(strict=True)), server_path
         registered = Path(env["CAPTURE"]).read_text().splitlines()
-        assert registered == [
-            "mcp", "add", "reddit-markdown", "--", config["command"], *config["args"]
-        ], registered
+        assert registered[:-1] == ["mcp", "add", "reddit-markdown", "--", config["command"]], registered
+        assert server_path.samefile(registered[-1]), registered
         host.stdin.write(frame({"type": "start"}))
         host.stdin.flush()
         assert receive(host.stdout)["ready"]
