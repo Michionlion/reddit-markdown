@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+      - '[0-9]*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  tests:
+    if: github.event.deleted == false
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the licensed extension ZIP
+        run: python3 scripts/package.py "$GITHUB_REF_NAME"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          asset=dist/RedditMarkdown.zip
+
+          # An older run must not replace the asset after a tag has moved.
+          remote=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+          if [[ "$remote" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::The tag moved during the build."
+            exit 1
+          fi
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # Preserve the release title, notes and other attachments on reruns.
+            gh release upload "$tag" "$asset" --clobber
+          else
+            flags=()
+            if [[ "${version%%+*}" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "$tag" "$asset" --verify-tag \
+              --title "Reddit Markdown $version" --generate-notes \
+              --notes "Extract **RedditMarkdown.zip** and load the **RedditMarkdown** folder as an unpacked Chrome extension. [Installation instructions](https://github.com/$GITHUB_REPOSITORY#install-in-chrome)" \
+              "${flags[@]}"
+          fi

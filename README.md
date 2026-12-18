@@ -33,13 +33,22 @@ The extension makes no network requests, stores no post history and uses no Redd
 
 ## Tests
 
-Use Node.js 24 and npm to run the browser tests. Playwright is a development dependency. The tests serve synthetic HTML locally and require no Reddit account.
+Use Python 3.9 or newer for packaging tests and Node.js 24 with npm for browser tests. Playwright is a development dependency. The tests serve synthetic HTML locally and require no Reddit account.
 
 ```sh
+python3 -m unittest discover -s tests
 npm ci
 npx playwright install chromium --no-shell
 npm test
 ```
+
+## Releases
+
+Push a version tag such as `v1.2.3` or `1.2.3` to run the tests and publish a GitHub release. The tag supplies the version in the packaged manifest. The copy in the checkout stays unchanged. A tag like `v1.2.3-beta.1` creates a prerelease and keeps the suffix in Chrome’s display name.
+
+The release ZIP contains the tracked files from `extension/` and the MIT license together in `RedditMarkdown/`. Rerunning the workflow for an existing release replaces only `RedditMarkdown.zip` and preserves the release notes.
+
+To build the same ZIP locally, run `python3 scripts/package.py v1.2.3` from a Git checkout with Python 3.9 or newer. The script writes `dist/RedditMarkdown.zip`.
 
 ## License
 

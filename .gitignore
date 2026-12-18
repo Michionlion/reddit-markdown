@@ -1,4 +1,6 @@
 node_modules/
+__pycache__/
+dist/
 playwright-report/
 test-results/
 *.zip
