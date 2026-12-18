@@ -1,4 +1,4 @@
-"""Build separate, licensed Chrome and optional Windows MCP packages."""
+"""Build a complete Chrome download and an optional helper-only update."""
 
 import json
 import re
@@ -44,7 +44,8 @@ def build(tag, output=ARCHIVE):
     files = subprocess.check_output(
         ["git", "ls-files", "-z", "--", "extension/"], cwd=ROOT
     ).decode().split("\0")
-    contents = {"LICENSE": (ROOT / "LICENSE").read_bytes()}
+    contents = helper_files()
+    contents["mcp/README.md"] = contents.pop("README.md")
     for path in files:
         if path:
             contents[path.removeprefix("extension/")] = (ROOT / path).read_bytes()
@@ -52,16 +53,20 @@ def build(tag, output=ARCHIVE):
     write_zip(output, contents)
 
 
-def build_helper(output=HELPER_ARCHIVE):
+def helper_files():
     contents = {
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
         "README.md": (ROOT / "mcp" / "README.md").read_bytes(),
     }
     # Only ship the installer, runtime and locked package definitions.
-    for name in ("install.ps1", "ipc.js", "native.js", "server.js",
+    for name in ("setup.mjs", "install.ps1", "ipc.js", "native.js", "server.js",
                  "package.json", "package-lock.json"):
         contents[f"mcp/{name}"] = (ROOT / "mcp" / name).read_bytes()
-    write_zip(output, contents, folder="RedditMarkdown-MCP")
+    return contents
+
+
+def build_helper(output=HELPER_ARCHIVE):
+    write_zip(output, helper_files(), folder="RedditMarkdown-MCP")
 
 
 def write_zip(output, contents, folder="RedditMarkdown"):

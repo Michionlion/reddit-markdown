@@ -57,6 +57,6 @@ jobs:
             fi
             gh release create "$tag" "${assets[@]}" --verify-tag \
               --title "Reddit Markdown $version" --generate-notes \
-              --notes "Download **RedditMarkdown.zip** to [install the Chrome extension](https://github.com/$GITHUB_REPOSITORY/tree/$tag#install-in-chrome). To let Codex browse a Reddit tab you choose, also download **RedditMarkdown-MCP.zip** and follow the [Windows setup guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/mcp/README.md). Sharing is off by default." \
+              --notes "Download **RedditMarkdown.zip** for the [Chrome extension](https://github.com/$GITHUB_REPOSITORY/tree/$tag#install-in-chrome) and optional local helper. Choose **Connect an agent** in the popup to set up Codex or copy the MCP configuration. Agents can open a separate background Reddit tab after you enable automatic tabs. [Setup guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/mcp/README.md). **RedditMarkdown-MCP.zip** is for helper-only updates." \
               "${flags[@]}"
           fi

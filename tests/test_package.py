@@ -25,7 +25,11 @@ class PackageTests(unittest.TestCase):
                     self.assertEqual(archive.read(folder + script), (manifest.parent / script).read_bytes())
                 self.assertNotIn("nativeMessaging", packaged["permissions"])
                 self.assertIn("nativeMessaging", packaged["optional_permissions"])
-                self.assertFalse(any("/mcp/" in name for name in archive.namelist()))
+                self.assertEqual(packaged["optional_host_permissions"], ["https://www.reddit.com/*"])
+                self.assertNotIn("host_permissions", packaged)
+                for name in ("setup.html", "setup.js", "mcp/setup.mjs", "mcp/package-lock.json", "mcp/README.md"):
+                    self.assertIn(folder + name, archive.namelist())
+                self.assertFalse(any("node_modules" in name for name in archive.namelist()))
                 self.assertTrue(all(name.startswith(folder) for name in archive.namelist()))
                 self.assertFalse(any("tests/" in name or ".github/" in name for name in archive.namelist()))
             self.assertEqual(manifest.read_bytes(), original)
@@ -35,7 +39,7 @@ class PackageTests(unittest.TestCase):
             output = Path(tmp) / "RedditMarkdown-MCP.zip"
             build_helper(output)
             files = {
-                "LICENSE", "README.md", "mcp/install.ps1", "mcp/ipc.js",
+                "LICENSE", "README.md", "mcp/setup.mjs", "mcp/install.ps1", "mcp/ipc.js",
                 "mcp/native.js", "mcp/server.js", "mcp/package.json", "mcp/package-lock.json",
             }
             folder = "RedditMarkdown-MCP/"
