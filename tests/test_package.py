@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from scripts.package import ROOT, build, versioned_manifest
+from scripts.package import ROOT, build, build_helper, versioned_manifest
 
 
 class PackageTests(unittest.TestCase):
@@ -21,9 +21,29 @@ class PackageTests(unittest.TestCase):
                 packaged = json.loads(archive.read(folder + "manifest.json"))
                 self.assertEqual(packaged, {**json.loads(original), "version": "2.3.4"})
                 self.assertEqual(archive.read(folder + "post.js"), (manifest.parent / "post.js").read_bytes())
+                for script in ("share.js", "reddit-pages.js"):
+                    self.assertEqual(archive.read(folder + script), (manifest.parent / script).read_bytes())
+                self.assertNotIn("nativeMessaging", packaged["permissions"])
+                self.assertIn("nativeMessaging", packaged["optional_permissions"])
+                self.assertFalse(any("/mcp/" in name for name in archive.namelist()))
                 self.assertTrue(all(name.startswith(folder) for name in archive.namelist()))
                 self.assertFalse(any("tests/" in name or ".github/" in name for name in archive.namelist()))
             self.assertEqual(manifest.read_bytes(), original)
+
+    def test_helper_archive_includes_only_setup_and_runtime_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "RedditMarkdown-MCP.zip"
+            build_helper(output)
+            files = {
+                "LICENSE", "README.md", "mcp/install.ps1", "mcp/ipc.js",
+                "mcp/native.js", "mcp/server.js", "mcp/package.json", "mcp/package-lock.json",
+            }
+            folder = "RedditMarkdown-MCP/"
+            with ZipFile(output) as archive:
+                self.assertEqual(set(archive.namelist()), {folder + name for name in files})
+                for name in files:
+                    source = "mcp/README.md" if name == "README.md" else name
+                    self.assertEqual(archive.read(folder + name), (ROOT / source).read_bytes())
 
     def test_numeric_and_prerelease_tags(self):
         source = b'{"version": "1.0.1"}'

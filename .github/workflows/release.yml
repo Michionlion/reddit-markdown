@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the licensed extension ZIP
+      - name: Build the extension and optional MCP helper
         run: python3 scripts/package.py "$GITHUB_REF_NAME"
 
       - name: Publish the GitHub release
@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
           version="${tag#v}"
-          asset=dist/RedditMarkdown.zip
+          assets=(dist/RedditMarkdown.zip dist/RedditMarkdown-MCP.zip)
 
           # An older run must not replace the asset after a tag has moved.
           remote=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
@@ -49,14 +49,14 @@ jobs:
 
           if gh release view "$tag" >/dev/null 2>&1; then
             # Preserve the release title, notes and other attachments on reruns.
-            gh release upload "$tag" "$asset" --clobber
+            gh release upload "$tag" "${assets[@]}" --clobber
           else
             flags=()
             if [[ "${version%%+*}" == *-* ]]; then
               flags+=(--prerelease)
             fi
-            gh release create "$tag" "$asset" --verify-tag \
+            gh release create "$tag" "${assets[@]}" --verify-tag \
               --title "Reddit Markdown $version" --generate-notes \
-              --notes "Extract **RedditMarkdown.zip** and load the **RedditMarkdown** folder as an unpacked Chrome extension. [Installation instructions](https://github.com/$GITHUB_REPOSITORY#install-in-chrome)" \
+              --notes "Download **RedditMarkdown.zip** to [install the Chrome extension](https://github.com/$GITHUB_REPOSITORY/tree/$tag#install-in-chrome). To let Codex browse a Reddit tab you choose, also download **RedditMarkdown-MCP.zip** and follow the [Windows setup guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/mcp/README.md). Sharing is off by default." \
               "${flags[@]}"
           fi

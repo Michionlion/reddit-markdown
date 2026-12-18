@@ -1,4 +1,4 @@
-"""Package the tracked extension files and root license for a Chrome release."""
+"""Build separate, licensed Chrome and optional Windows MCP packages."""
 
 import json
 import re
@@ -9,6 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "dist" / "RedditMarkdown.zip"
+HELPER_ARCHIVE = ROOT / "dist" / "RedditMarkdown-MCP.zip"
 
 
 def versioned_manifest(source, tag):
@@ -48,12 +49,27 @@ def build(tag, output=ARCHIVE):
         if path:
             contents[path.removeprefix("extension/")] = (ROOT / path).read_bytes()
     contents["manifest.json"] = versioned_manifest(contents["manifest.json"], tag)
+    write_zip(output, contents)
 
+
+def build_helper(output=HELPER_ARCHIVE):
+    contents = {
+        "LICENSE": (ROOT / "LICENSE").read_bytes(),
+        "README.md": (ROOT / "mcp" / "README.md").read_bytes(),
+    }
+    # Only ship the installer, runtime and locked package definitions.
+    for name in ("install.ps1", "ipc.js", "native.js", "server.js",
+                 "package.json", "package-lock.json"):
+        contents[f"mcp/{name}"] = (ROOT / "mcp" / name).read_bytes()
+    write_zip(output, contents, folder="RedditMarkdown-MCP")
+
+
+def write_zip(output, contents, folder="RedditMarkdown"):
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w") as archive:
         for name, data in sorted(contents.items()):
             # Fixed timestamps and file modes keep repeat builds consistent.
-            entry = ZipInfo("RedditMarkdown/" + name)
+            entry = ZipInfo(f"{folder}/{name}")
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
@@ -63,4 +79,6 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Usage: python scripts/package.py v1.2.3")
     build(sys.argv[1])
+    build_helper()
     print(ARCHIVE)
+    print(HELPER_ARCHIVE)

@@ -23,6 +23,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mcp/package-lock.json
       - run: npm ci
+      - run: npm ci --prefix mcp --ignore-scripts
       - run: npx playwright install --with-deps chromium --no-shell
       - run: npm test
+      - run: npm test --prefix mcp
