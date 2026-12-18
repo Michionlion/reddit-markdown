@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Reddit Markdown</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header><img src="icon48.png" width="24" height="24" alt="" />Reddit Markdown</header>
+    <p id="notice" role="status">Reading post…</p>
+    <main hidden>
+      <p id="byline"></p>
+      <h1></h1>
+      <div class="actions">
+        <button type="button" id="copy">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="13" height="13" rx="2.5" />
+            <path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1" />
+          </svg>
+          <span aria-live="polite">Copy Markdown</span>
+        </button>
+        <a id="save" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+          </svg>
+          Save .md
+        </a>
+      </div>
+      <details>
+        <summary>Preview Markdown</summary>
+        <textarea aria-label="Markdown" readonly spellcheck="false"></textarea>
+      </details>
+    </main>
+  </body>
+</html>

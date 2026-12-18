@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #1d1e20);
+  --ink: light-dark(#202126, #f6f6f6);
+  --muted: light-dark(#60646d, #bcc1c9);
+  --line: light-dark(#e2e3e6, #3e4249);
+  --soft: light-dark(#f6f7f8, #292b30);
+  --accent: light-dark(#c23d13, #ff906a);
+  --on-accent: light-dark(#fff, #341003);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  width: 348px;
+  margin: 0;
+  padding: 0 18px;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    14px/1.45 "Segoe UI",
+    sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 15px 0;
+  font-weight: 650;
+  border-bottom: 1px solid var(--line);
+}
+#notice {
+  color: var(--muted);
+  margin: 16px 0 20px;
+}
+#byline {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 15px 0 4px;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.34;
+  margin: 0 0 17px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 9px;
+}
+button,
+a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  font:
+    600 13px "Segoe UI",
+    sans-serif;
+  height: 39px;
+  border-radius: 9px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--line);
+}
+button {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+button:hover {
+  filter: brightness(0.92);
+}
+a:hover {
+  background: var(--soft);
+}
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 13px 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+summary:hover {
+  color: var(--ink);
+}
+summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: -3px 4px 0;
+}
+details[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  height: 222px;
+  margin: 0 0 16px;
+  padding: 10px;
+  resize: none;
+  font:
+    12px/1.5 Consolas,
+    monospace;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

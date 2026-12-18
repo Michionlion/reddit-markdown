@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Reddit Markdown",
+  "description": "Copy a Reddit post as Markdown or save it as a .md file, directly from the open page.",
+  "version": "1.0.1",
+  "permissions": ["activeTab", "scripting", "contextMenus"],
+  "background": { "service_worker": "menu.js", "type": "module" },
+  "action": {
+    "default_title": "Export Reddit post as Markdown",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png" }
+  },
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+  }
+}
