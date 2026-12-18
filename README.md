@@ -40,3 +40,7 @@ npm ci
 npx playwright install chromium --no-shell
 npm test
 ```
+
+## License
+
+[MIT License](LICENSE) © 2026 Michionlion
