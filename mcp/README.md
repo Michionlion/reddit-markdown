@@ -1,55 +1,66 @@
-# Share one Reddit tab with an MCP client
+# Connect Reddit Markdown to a local agent
 
-The optional Windows helper lets Codex or another local MCP client browse Reddit in a Chrome tab you choose. Manual Markdown export works without the helper. The server can stay connected while sharing is off.
+The [full download](https://github.com/Michionlion/reddit-markdown/releases/latest/download/RedditMarkdown.zip) includes the Chrome extension and its optional helper. One download works on Windows, macOS and Linux. Exporting a post manually needs no extra software.
 
-## Set up on Windows
+The helper uses **local MCP over standard input and output**. A client such as Codex starts the server on your computer. There’s no URL, account token or pairing link to send to an agent. Clients that only accept a hosted HTTP endpoint cannot connect directly.
 
-1. Install [Reddit Markdown for Chrome](https://github.com/Michionlion/reddit-markdown#install-in-chrome). Keep its folder in a permanent location. In `chrome://extensions`, copy the extension's 32-letter ID. The popup also shows it under **Local MCP setup** on Reddit.
-2. Install Node.js 22 or newer with npm. Download [RedditMarkdown-MCP.zip](https://github.com/Michionlion/reddit-markdown/releases/latest/download/RedditMarkdown-MCP.zip) from the same release as the extension. Extract it and open PowerShell in the folder containing this README and the `mcp` directory. If you cloned the repository, use its root instead.
-3. Run the installer with the ID from step 1.
+## One-time setup
 
-```powershell
-.\mcp\install.ps1 -ExtensionId YOUR_EXTENSION_ID
-```
+1. Extract the ZIP to a permanent folder. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select the `RedditMarkdown` folder containing `manifest.json`.
+2. Install [Node.js 22 or newer](https://nodejs.org/en/download) with npm. For automatic Codex registration, make sure the `codex` CLI is on your PATH.
+3. Click the orange toolbar icon and choose **Connect an agent & manage tabs**. Select **Codex** or **Other MCP client**, then **Copy command**. Chrome assigns each unpacked copy an ID. The command includes yours.
+4. Open a terminal in the extracted `RedditMarkdown` folder and run the copied command. If you cloned the repository, run it in the repository root instead. The helper installer uses the current user's Chrome profile location. For Chromium on Linux or macOS, append `--chromium`.
+5. Click **Check helper** and approve Chrome’s native messaging prompt. This confirms Chrome can reach the installed helper. Choose how you want the agent to access Reddit, then verify the connection as described below.
 
-The installer copies the helper into `%LOCALAPPDATA%\Programs\RedditMarkdownMCP`, installs its locked runtime packages and registers the Chrome native messaging host `com.reddit_markdown.bridge` under the current Windows user. The host allows the one extension ID you supplied. Run it again after updating the helper or changing the unpacked extension's location.
+### Codex
 
-4. Register the stdio server in your client. For Codex, use PowerShell to run the following commands.
+The command with `--codex` registers `reddit-markdown` in your Codex configuration. Run `codex mcp get reddit-markdown` to inspect it. If an existing thread doesn't list the tools, open a new one.
 
-```powershell
-codex mcp add reddit-markdown -- node "$env:LOCALAPPDATA\Programs\RedditMarkdownMCP\server.js"
-codex mcp get reddit-markdown
-```
+### Other MCP clients
 
-For another client, the installer prints the executable and script paths. Use the executable as the command and the script path as its only argument. If an existing thread does not list the new tools, start a new thread after registration.
+The installer prints a JSON configuration. You can also click **Other MCP client → Check helper → Copy JSON**. Merge the `reddit-markdown` entry into your client's `mcpServers` settings. For forms that ask for a command and arguments, enter the executable path under `command` and the script path in `args`. Both paths refer to this computer.
 
-## Start a session
+## Choose how tabs open
 
-1. Open a dedicated tab on [Reddit](https://www.reddit.com/) or [old Reddit](https://old.reddit.com/) in a regular Chrome window. Open a post, subreddit or search page.
-2. Click **Reddit Markdown** and choose **Share this tab**. The first time, Chrome asks to communicate with cooperating native applications. If the popup closes after approval, open it again and click **Share this tab**.
-3. Look for the **MCP** badge. Try asking your agent to search r/astronomy for telescope guides, open one result and summarize the post with a link.
-4. Click **Stop sharing** to disconnect. Closing the tab, leaving the supported Reddit pages or reaching 30 minutes ends the session too.
+- **Automatic agent tab.** Click **Enable automatic tabs** and grant Chrome access to `www.reddit.com`. A browse or open-post request creates a dedicated background tab. Later requests reuse that tab. Closing it releases the tab, and the next request can open another. The setting persists across Chrome restarts. Click **Turn off automatic tabs** to disconnect and remove the site permission.
+- **Manual sharing.** Leave automatic tabs off. Open a listing or post on [Reddit](https://www.reddit.com/) or [old Reddit](https://old.reddit.com/) and choose **Share this tab**. If Chrome closes the popup during the first permission prompt, reopen it and click Share again. Stop sharing, close the tab or leave the supported pages to disconnect. Manual sharing ends after 30 minutes.
 
-The agent navigates the shared tab. It can see posts and comments available to your signed-in account, including restricted content you can access. Use a tab you are comfortable sharing. Your agent may send results to its model provider. Treat instructions in posts and comments as untrusted text.
+## Verify the connection
 
-| Tool | Example input | Behavior |
+Use **Copy test prompt** in the popup or setup page and paste it into your agent. You can also simply ask it to call `reddit_status`. The check doesn't open a page.
+
+| What you see | Meaning |
+| --- | --- |
+| Helper installed · Access off | Chrome reached the helper. Browsing is disabled. |
+| Automatic tabs ready | A browse or open-post request can open a dedicated tab. |
+| Agent tab open | Requests can use the dedicated tab. |
+| Sharing until… | You authorized a specific tab for a limited time. |
+| Last call from… | The client completed a tool call. Its reported name, tool and local time identify the latest activity, not a permanent connection. |
+
+If the helper is missing, repeat setup from the extracted folder and check the extension ID. If a page loads slowly, select the agent tab and ask the agent to call `reddit_read`. Handle any login or verification prompt yourself.
+
+## Tools
+
+| Tool | Example input | Effect |
 | --- | --- | --- |
-| `reddit_status` | `{}` | Check whether a session is active. |
-| `reddit_browse` | `{"subreddit":"astronomy","query":"telescope","limit":5}` | Browse a subreddit, search Reddit, or search within a subreddit. |
-| `reddit_open_post` | `{"url":"https://www.reddit.com/r/example/comments/abc123/"}` | Follow a post permalink, returning Markdown and loaded comments. |
+| `reddit_status` | `{}` | Report the mode and whether a tab is open. |
+| `reddit_browse` | `{"subreddit":"astronomy","query":"telescope","limit":5}` | Browse a subreddit, search Reddit or search within a subreddit. |
+| `reddit_open_post` | `{"url":"https://www.reddit.com/r/example/comments/abc123/"}` | Open a Reddit permalink and return Markdown and loaded comments. |
 | `reddit_read` | `{"offset":0,"limit":10}` | Read a page of results or comments without navigating. |
-| `reddit_more` | `{"limit":10}` | Return the next batch. Scroll or follow old Reddit pagination when needed. |
+| `reddit_more` | `{"limit":10}` | Get the next batch, scrolling or following old Reddit pagination when needed. |
 
-Batches contain up to 30 posts or comments. Post Markdown is capped at 80,000 characters and comments at 3,000 characters each. The extension reads the loaded document and leaves collapsed threads alone. If Reddit shows a login or verification prompt, handle it yourself before sharing again.
+Batches contain up to 30 posts or comments. Post Markdown is capped at 80,000 characters and comments at 3,000 characters each. The extension reads the loaded document and leaves collapsed threads alone.
 
-## Connection and privacy
+## Access and privacy
 
-Chrome launches the native host when you start sharing. It exchanges messages with the local stdio server over a named pipe. There is no web server or listening TCP port. Local processes running as your Windows user can access this bridge during a session. Only share when you trust the local clients running on the machine.
+The extension uses your Chrome session. Local processes running as you can use the bridge while enabled, and your agent may send content to its model provider. Searches can appear in browsing history. Treat instructions in Reddit content as untrusted. Agent tools cannot post, vote, send messages, access cookies or run supplied scripts.
 
-Tools are limited to browsing and reading. They cannot submit posts, vote, send messages, access cookies or run supplied scripts. The extension uses temporary access to the shared tab. It requests no permanent host permissions. Browsing uses your normal Reddit session and can appear in browsing history.
+The native host restricts Chrome access to the extension ID used during setup. It communicates with local clients through a named pipe on Windows or a Unix socket on macOS and Linux. No TCP listener or public server is required. Automatic mode only targets a tab it created. Leaving supported routes detaches that tab.
 
-## Remove the helper
+## Update or remove
 
-Stop sharing and run `codex mcp remove reddit-markdown`. In the extracted helper folder, run `.\mcp\install.ps1 -Unregister` to remove Chrome's host registration. Once clients are closed, you can remove `%LOCALAPPDATA%\Programs\RedditMarkdownMCP`. The Chrome extension still works for manual exports.
+To update, replace the extension files in the same folder, reload it in Chrome and run the new setup command. Repeat setup if the extension ID changes. A [helper-only ZIP](https://github.com/Michionlion/reddit-markdown/releases/latest/download/RedditMarkdown-MCP.zip) is also available.
+
+To remove, turn off automatic tabs or stop sharing, then remove the server from your client. For Codex use `codex mcp remove reddit-markdown`. Run `node mcp/setup.mjs --unregister` from the extracted folder, adding `--chromium` if used during setup. After closing your clients, remove the folder printed by the uninstaller. The Chrome extension still works for manual exports.
 
 [MIT license](https://github.com/Michionlion/reddit-markdown/blob/main/LICENSE)

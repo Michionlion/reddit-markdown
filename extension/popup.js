@@ -1,3 +1,4 @@
+import { ask, describe, bindCopy, testPrompt } from "./agent-ui.js";
 import { exportTab } from "./post.js";
 import { shareable } from "./reddit-pages.js";
 
@@ -35,38 +36,45 @@ async function load() {
 async function setupSharing(tab) {
   const button = $("#share");
   const info = $("#agent-info");
-  let state = await chrome.runtime.sendMessage({ type: "status" });
   const eligible = !tab?.incognito && shareable(tab?.url);
-  function display() {
-    $("#agent").hidden = !eligible && !state.sharing;
-    $("#setup").hidden = state.sharing;
-    $("#extension-id").textContent = chrome.runtime.id;
-    button.textContent = state.sharing ? "Stop sharing" : "Share this tab";
-    info.textContent = state.sharing
-      ? "One Reddit tab is shared until " +
-        new Date(state.expires).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
-        "."
-      : "Local MCP clients can read and navigate this Reddit tab for 30 minutes. Posts and comments may be sent to your agent.";
+  $("#setup").onclick = () => chrome.runtime.openOptionsPage();
+  bindCopy($("#test"), () => testPrompt);
+  let state, issue;
+  async function refresh() {
+    if (button.disabled) return;
+    state = await ask("status");
+    const [label, detail, tone] = describe(state);
+    $("#agent").hidden = false;
+    $("#state").textContent = label;
+    $("#state").dataset.state = tone;
+    button.hidden = !state.automatic && !state.sharing && !eligible;
+    button.textContent = state.automatic
+      ? "Turn off auto"
+      : state.sharing
+        ? "Stop sharing"
+        : "Share this tab";
+    $("#test").hidden = !state.sharing;
+    info.textContent = issue || detail;
   }
-  display();
+  await refresh();
+  setInterval(() => refresh().catch(() => {}), 1500);
   button.onclick = async () => {
     button.disabled = true;
+    issue = "";
     try {
-      if (state.sharing) {
-        await chrome.runtime.sendMessage({ type: "stop" });
-      } else {
-        const ok = await chrome.permissions.request({ permissions: ["nativeMessaging"] });
-        if (!ok) throw new Error("Sharing needs permission to connect to the local helper.");
-        const reply = await chrome.runtime.sendMessage({ type: "start", tabId: tab.id });
-        if (reply.error) throw new Error(reply.error);
+      let result;
+      if (state.sharing || state.automatic) result = await ask("stop");
+      else {
+        const granted = await chrome.permissions.request({ permissions: ["nativeMessaging"] });
+        if (!granted) throw new Error("Chrome needs your approval to connect to the helper.");
+        result = await ask("start", { tabId: tab.id });
       }
-      state = await chrome.runtime.sendMessage({ type: "status" });
-      display();
-    } catch (error) {
-      info.textContent = error.message;
-      $("#setup").open = true;
+      if (result.error) throw new Error(result.error);
+    } catch (e) {
+      issue = e.message + " Open Connect an agent to check setup.";
     } finally {
       button.disabled = false;
+      await refresh();
     }
   };
 }

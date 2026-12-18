@@ -145,23 +145,53 @@ textarea {
   align-items: center;
   justify-content: space-between;
 }
-#share {
+.agent-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+#agent [hidden] {
+  display: none;
+}
+.agent-actions button {
+  flex: 1;
   height: 32px;
   padding: 0 12px;
   font-size: 12px;
 }
-#agent-info,
-#setup p,
-#extension-id {
+#test {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--line);
+}
+#agent-info {
   font-size: 12px;
   color: var(--muted);
   margin: 8px 0 0;
   overflow-wrap: anywhere;
 }
-#setup summary {
-  padding: 8px 0 0;
+#state {
+  font-size: 12px;
+  color: var(--muted);
 }
-#extension-id {
-  display: block;
-  user-select: all;
+#state[data-state="ready"] {
+  color: var(--accent);
+}
+#state[data-state="used"] {
+  color: light-dark(#12674b, #91e6c3);
+}
+#state[data-state="error"] {
+  color: light-dark(#ab2817, #ff957d);
+}
+#setup {
+  background: transparent;
+  height: auto;
+  padding: 10px 0 1px;
+  border: 0;
+  color: var(--muted);
+  font-size: 12px;
+  justify-content: flex-start;
+}
+#setup:hover {
+  color: var(--ink);
 }

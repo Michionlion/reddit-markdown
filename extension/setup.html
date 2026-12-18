@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Agent setup · Reddit Markdown</title>
+    <link rel="icon" href="icon48.png" />
+    <link rel="stylesheet" href="setup.css" />
+    <script type="module" src="setup.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="icon48.png" width="28" height="28" alt="" /> Reddit Markdown
+      <a
+        id="guide"
+        href="https://github.com/Michionlion/reddit-markdown/blob/main/mcp/README.md"
+        target="_blank"
+        rel="noopener"
+        >Setup guide ↗</a
+      >
+    </header>
+    <main>
+      <h1>Connect an agent</h1>
+      <p class="intro">
+        Your agent starts a local MCP server on this computer. It connects through Chrome’s helper,
+        so there’s no server URL to paste.
+      </p>
+      <section class="status" aria-live="polite">
+        <span id="signal"></span>
+        <div>
+          <strong id="state">Checking Chrome…</strong>
+          <p id="detail"></p>
+        </div>
+        <button id="check">Check helper</button>
+      </section>
+      <p id="issue" role="alert" hidden></p>
+      <section>
+        <h2><span>1</span> Set up your client</h2>
+        <div class="choices" role="group" aria-label="MCP client">
+          <button id="codex" aria-pressed="true">Codex</button
+          ><button id="other" aria-pressed="false">Other MCP client</button>
+        </div>
+        <p>
+          With
+          <a href="https://nodejs.org/en/download" target="_blank" rel="noopener"
+            >Node.js 22 or newer</a
+          >
+          installed, open a terminal in the extracted <b>RedditMarkdown</b> folder containing
+          <code>manifest.json</code>. Run this command once.
+        </p>
+        <div class="copy">
+          <input id="command" aria-label="Setup command" readonly /><button id="copy-command">
+            Copy command
+          </button>
+        </div>
+        <p class="hint" id="client-hint"></p>
+        <div id="generic" hidden>
+          <p>
+            Click <b>Check helper</b> after installation. Copy the configuration into a local client
+            that accepts <code>mcpServers</code> JSON. Merge it with any existing servers.
+          </p>
+          <div id="config-block" class="copy" hidden>
+            <textarea
+              id="config"
+              aria-label="MCP client JSON"
+              rows="9"
+              readonly
+              spellcheck="false"
+            ></textarea>
+            <button id="copy-config">Copy JSON</button>
+          </div>
+        </div>
+        <details>
+          <summary>Using an older version or a different folder?</summary>
+          <p>
+            Update both the extension and helper using the current download. The command includes
+            the ID of this extension. Run it again if the folder changes. It registers the helper
+            for this Chrome installation. Add <code>--chromium</code> on Linux or macOS for
+            Chromium.
+          </p>
+          <code id="extension-id"></code>
+        </details>
+      </section>
+      <section>
+        <h2><span>2</span> Choose how tabs open</h2>
+        <div class="option">
+          <div>
+            <strong>Automatic agent tab</strong>
+            <p>
+              Let local agents open and reuse a separate background tab on www.reddit.com. This
+              stays enabled across Chrome restarts. Closing the tab lets the next request open a
+              fresh one.
+            </p>
+          </div>
+          <button class="primary" id="automatic">Enable automatic tabs</button>
+        </div>
+        <div class="option">
+          <div>
+            <strong>Manual sharing</strong>
+            <p>
+              With automatic tabs off, open a Reddit listing or post, then choose
+              <b>Share this tab</b> in the extension. Sharing ends after 30 minutes or when the tab
+              closes.
+            </p>
+          </div>
+          <button id="stop" hidden>Stop sharing</button>
+        </div>
+        <p class="hint">
+          Your signed-in Reddit session is used. Local clients running as you can read supported
+          pages and may send results to their model providers. The tools cannot post, vote, or send
+          messages.
+        </p>
+      </section>
+      <section>
+        <h2><span>3</span> Verify with your agent</h2>
+        <p>
+          Enable automatic tabs or share a tab. Send this prompt to your agent. A successful request
+          shows the client name and time above. This check doesn’t open a page.
+        </p>
+        <div class="copy">
+          <textarea id="prompt" aria-label="Connection test prompt" rows="3" readonly></textarea
+          ><button id="copy-prompt">Copy test prompt</button>
+        </div>
+        <p class="hint">
+          Client names are self-reported. The last successful call confirms activity at that time.
+          An idle client may have disconnected since then.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

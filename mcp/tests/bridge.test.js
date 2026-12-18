@@ -41,7 +41,7 @@ test("only permits Reddit post URLs and constructed listings", () => {
       { url: "https://old.reddit.com/r/test/comments/b7a/title/?utm=secret" },
       origin,
     ).href,
-    origin + "/r/test/comments/b7a/",
+    origin + "/r/test/comments/b7a/title/",
   );
   assert.equal(
     destination("reddit_browse", { subreddit: "test", query: "a & b" }, origin).searchParams.get(
@@ -135,6 +135,7 @@ test(
     t.after(() => host.stdin.end());
     let buffer = Buffer.alloc(0);
     const ready = once(host, "ready");
+    let lastClient;
     host.stdout.on("data", async (chunk) => {
       buffer = Buffer.concat([buffer, chunk]);
       while (buffer.length >= 4 && buffer.length >= 4 + buffer.readUInt32LE(0)) {
@@ -146,6 +147,7 @@ test(
           continue;
         }
         const response = { id };
+        lastClient = command.client;
         try {
           response.data = await handleCommand(session, command, () => true);
         } catch (e) {
@@ -158,8 +160,13 @@ test(
         host.stdin.write(Buffer.concat([header.subarray(2), bytes]));
       }
     });
+    const start = Buffer.from(JSON.stringify({ type: "start" }));
+    const header = Buffer.alloc(4);
+    header.writeUInt32LE(start.length);
+    host.stdin.write(Buffer.concat([header, start]));
     await ready;
     assert.equal((await read("reddit_status")).shared, true);
+    assert.equal(lastClient, "fixture");
     const listing = await read("reddit_browse", { subreddit: "test", query: "sample", limit: 1 });
     assert.equal(listing.posts[0].title, "A test");
     assert.equal((await read("reddit_more")).posts[0].title, "More");

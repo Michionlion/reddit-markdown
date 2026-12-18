@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { directory, endpoint, marker } from "./ipc.js";
+import { fileURLToPath } from "node:url";
 
 // Chrome checks allowed_origins in the installed native host manifest.
 if (!/^chrome-extension:\/\/[a-p]{32}\/$/.test(process.argv[2] ?? "")) process.exit(1);
@@ -9,6 +10,10 @@ if (!/^chrome-extension:\/\/[a-p]{32}\/$/.test(process.argv[2] ?? "")) process.e
 const nonce = randomBytes(24).toString("hex");
 const key = randomBytes(24).toString("hex");
 const clients = new Map();
+const config = {
+  command: process.execPath,
+  args: [fileURLToPath(new URL("./server.js", import.meta.url))],
+};
 const server = createServer((socket) => {
   const id = randomUUID();
   let input = "";
@@ -49,6 +54,18 @@ process.stdin.on("data", (chunk) => {
     if (buffer.length < size + 4) return;
     const reply = JSON.parse(buffer.subarray(4, size + 4).toString("utf8"));
     buffer = buffer.subarray(size + 4);
+    if (reply.type === "probe" && !server.listening) {
+      send({ config });
+      continue;
+    }
+    if (reply.type === "start" && !server.listening) {
+      server.listen(endpoint(nonce), () => {
+        mkdirSync(directory, { recursive: true, mode: 0o700 });
+        writeFileSync(marker, nonce + key, { mode: 0o600 });
+        send({ ready: true, config });
+      });
+      continue;
+    }
     clients.get(reply.id)?.end(JSON.stringify(reply));
     clients.delete(reply.id);
   }
@@ -69,10 +86,4 @@ process.on("exit", () => {
       /* No socket left. */
     }
   }
-});
-
-server.listen(endpoint(nonce), () => {
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  writeFileSync(marker, nonce + key, { mode: 0o600 });
-  send({ ready: true });
 });

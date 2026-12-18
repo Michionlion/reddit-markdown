@@ -1,5 +1,5 @@
 // Only listing, search and post routes can be shared. Never forward an agent
-// URL to Chrome. Reduce it to a post ID and rebuild it on the shared origin.
+// URL to Chrome. Rebuild the post permalink on the shared origin.
 const origins = new Set(["https://www.reddit.com", "https://old.reddit.com"]);
 const postPath = /^\/(?:r\/[a-z0-9_]{1,21}\/)?comments\/([a-z0-9]{1,16})(?:\/[^/]*){0,3}$/i;
 const feedPath = /^\/(?:r\/[a-z0-9_]{1,21}\/?)?(?:(?:hot|top|new|rising|search)\/?)?$/i;
@@ -33,7 +33,14 @@ export function destination(name, args, origin) {
       throw new Error("Use a Reddit post permalink.");
     }
     const sub = source.pathname.match(/^\/r\/([a-z0-9_]+)\//i)?.[1];
-    return new URL((sub ? "/r/" + sub : "") + "/comments/" + match[1] + "/", origin);
+    // Preserve canonical slugs. ID-only links can require a client-side
+    // redirect, which Reddit may defer until a background tab is visible.
+    const slug = source.pathname.match(/\/comments\/[a-z0-9]+\/([^/]+)/i)?.[1];
+    const suffix =
+      slug && /^(?:[a-z0-9_-]|%[a-f0-9]{2})+$/i.test(slug) && !/%(?:2f|5c|25|00)/i.test(slug)
+        ? slug
+        : "_";
+    return new URL((sub ? "/r/" + sub : "") + "/comments/" + match[1] + "/" + suffix + "/", origin);
   }
   if (name !== "reddit_browse") throw new Error("Unknown action.");
   const { subreddit, query, sort } = args;
@@ -127,7 +134,7 @@ export function readRows(expected, isPost, offset, limit, scroll) {
   return { items, total: found.size, after };
 }
 
-export async function handleCommand(session, command, active) {
+export async function handleCommand(session, command, active, opened = false) {
   const { name, args = {} } = command;
   const { origin, tabId } = session;
   const limit = args.limit ?? 15;
@@ -146,24 +153,25 @@ export async function handleCommand(session, command, active) {
   function check() {
     if (!active()) throw new Error("Sharing ended.");
   }
-  async function current() {
+  async function current(waiting = false) {
     check();
     const tab = await chrome.tabs.get(tabId);
     check();
+    if (waiting && (tab.status !== "complete" || tab.pendingUrl)) return tab;
     if (!shareable(tab.url) || new URL(tab.url).origin !== origin) {
       throw new Error("The tab left the shared Reddit page. Start sharing again.");
     }
     return tab;
   }
 
-  let tab = await current();
+  let tab = opened ? undefined : await current();
   if (name === "reddit_status")
     return { shared: true, origin, expires: new Date(session.expires).toISOString() };
   const next = name === "reddit_more";
   const navigate = name === "reddit_browse" || name === "reddit_open_post";
   if (!navigate && !next && name !== "reddit_read") throw new Error("Unsupported command.");
   if (next && session.cursor?.url === tab.url) offset = session.cursor.offset;
-  if (navigate) {
+  if (navigate && !opened) {
     const url = destination(name, args, origin);
     check();
     await chrome.tabs.update(tabId, { url: url.href });
@@ -176,7 +184,7 @@ export async function handleCommand(session, command, active) {
   let last;
   while (Date.now() < deadline) {
     await pause(350);
-    tab = await current();
+    tab = await current(true);
     if (tab.status !== "complete" || tab.pendingUrl) continue;
     const url = new URL(tab.url);
     const match = url.pathname.match(postPath);
@@ -235,5 +243,8 @@ export async function handleCommand(session, command, active) {
     session.cursor = { url: tab.url, offset: offset + result.items.length };
     return response;
   }
-  throw new Error(last || "Reddit did not finish loading. Check the shared tab.");
+  const help = session.automatic
+    ? "Reddit may be waiting for the tab to be visible. Select the agent tab, then call reddit_read."
+    : "Check the shared tab and retry.";
+  throw new Error((last || "Reddit did not finish loading.") + " " + help);
 }
