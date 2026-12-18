@@ -33,5 +33,19 @@
         <textarea aria-label="Markdown" readonly spellcheck="false"></textarea>
       </details>
     </main>
+    <section id="agent" hidden>
+      <div class="agent-row">
+        <strong>Agent access</strong>
+        <button type="button" id="share">Share this tab</button>
+      </div>
+      <p id="agent-info" role="status"></p>
+      <details id="setup">
+        <summary>Local MCP setup</summary>
+        <p>
+          Install the Reddit Markdown helper on this computer. Use this extension ID during setup.
+        </p>
+        <code id="extension-id"></code>
+      </details>
+    </section>
   </body>
 </html>

@@ -1,4 +1,5 @@
 import { exportTab } from "./post.js";
+import "./share.js";
 
 const menuId = "save-reddit-markdown";
 chrome.runtime.onInstalled.addListener(() => {

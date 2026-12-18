@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Reddit Markdown",
   "description": "Copy a Reddit post as Markdown or save it as a .md file, directly from the open page.",
-  "version": "1.0.1",
+  "version": "1.1.0",
+  "optional_permissions": ["nativeMessaging"],
   "permissions": ["activeTab", "scripting", "contextMenus"],
   "background": { "service_worker": "menu.js", "type": "module" },
   "action": {

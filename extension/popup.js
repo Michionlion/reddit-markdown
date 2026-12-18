@@ -1,4 +1,5 @@
 import { exportTab } from "./post.js";
+import { shareable } from "./reddit-pages.js";
 
 const $ = (selector) => document.querySelector(selector);
 const notice = $("#notice");
@@ -8,6 +9,9 @@ const save = $("#save");
 
 async function load() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  setupSharing(tab).catch(() => {
+    $("#agent").hidden = true;
+  });
   const result = await exportTab(tab);
   if (result.error) {
     notice.textContent = result.error;
@@ -26,6 +30,45 @@ async function load() {
   notice.hidden = true;
   $("main").hidden = false;
   setupCopy(result.markdown);
+}
+
+async function setupSharing(tab) {
+  const button = $("#share");
+  const info = $("#agent-info");
+  let state = await chrome.runtime.sendMessage({ type: "status" });
+  const eligible = !tab?.incognito && shareable(tab?.url);
+  function display() {
+    $("#agent").hidden = !eligible && !state.sharing;
+    $("#setup").hidden = state.sharing;
+    $("#extension-id").textContent = chrome.runtime.id;
+    button.textContent = state.sharing ? "Stop sharing" : "Share this tab";
+    info.textContent = state.sharing
+      ? "One Reddit tab is shared until " +
+        new Date(state.expires).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+        "."
+      : "Local MCP clients can read and navigate this Reddit tab for 30 minutes. Posts and comments may be sent to your agent.";
+  }
+  display();
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      if (state.sharing) {
+        await chrome.runtime.sendMessage({ type: "stop" });
+      } else {
+        const ok = await chrome.permissions.request({ permissions: ["nativeMessaging"] });
+        if (!ok) throw new Error("Sharing needs permission to connect to the local helper.");
+        const reply = await chrome.runtime.sendMessage({ type: "start", tabId: tab.id });
+        if (reply.error) throw new Error(reply.error);
+      }
+      state = await chrome.runtime.sendMessage({ type: "status" });
+      display();
+    } catch (error) {
+      info.textContent = error.message;
+      $("#setup").open = true;
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
 
 function setupCopy(markdown) {
